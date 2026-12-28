@@ -1,0 +1,443 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SE▼EN CAR LOUNGE — Executive Analytics V3</title>
+<meta name="description" content="Interactive executive analytics dashboard in a dark obsidian and gold design. An All Channels view compares every platform in one table. Switch between Instagram, Website (GA4/Firebase), Snapchat, TikTok and X, and between 28/30 days, 90 days and a period comparison, to see followers, views, engagement, traffic sources and audience demographics. Every card flips in 3D on click or tap to show a short summary.">
+<style>
+:root{--gap:12px;--pad:16px;--radius:22px;--line:#ffd81445}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:"Segoe UI",Tahoma,sans-serif;background:#0b0a06;color:#fff;font-size:12px;font-variant-numeric:tabular-nums;padding:var(--gap);min-height:100vh}
+body:before,body:after{content:"";position:fixed;z-index:-1;width:55vw;height:55vw;border-radius:50%;background:radial-gradient(circle,#ffd81433,transparent 65%);top:-20vw;left:-10vw;animation:f 18s ease-in-out infinite alternate}
+body:after{top:auto;left:auto;bottom:-25vw;right:-10vw;animation-delay:-9s}
+@keyframes f{to{transform:translate(18vw,10vh)}}
+@media (prefers-reduced-motion:reduce){body:before,body:after{animation:none}.inner,.flip,.face{transition:none}}
+.app{display:flex;flex-direction:column;gap:var(--gap);max-width:720px;margin:auto}
+.panel{border:1px solid #ffffff24;border-radius:30px;padding:var(--pad);min-width:0;background:linear-gradient(145deg,#ffffff12,#ffd81409);text-align:center}
+.box{background:radial-gradient(220px circle at var(--x,-300px) var(--y,-300px),#ffd8142b,transparent 70%),linear-gradient(145deg,#ffffff14,#ffffff05);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);text-align:center;transition:transform .25s,box-shadow .25s}
+.logo:hover,.flip:hover{transform:translateY(-2px)}
+/* 3D flip cards: both faces share one grid cell, so a card never changes size when it turns.
+   The hidden face also fades out mid-turn (.2s), so nothing of it shows through in any browser. */
+.flip{display:grid;min-width:0;perspective:1200px;cursor:pointer;transition:transform .25s}
+.inner{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,.1,.2,1)}
+.flip.open .inner{transform:rotateY(180deg)}
+.face{grid-area:1/1;position:relative;-webkit-backface-visibility:hidden;backface-visibility:hidden;backdrop-filter:none;-webkit-backdrop-filter:none;transition:opacity 0s .2s}
+.flip.open .front,.flip:not(.open) .back{opacity:0}
+.back{transform:rotateY(180deg);border-color:#f2cc4a88;padding:12px 10px}
+.face:focus-visible{outline:2px solid #f2cc4a;outline-offset:2px}
+.sum{width:100%;flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;margin-top:8px;line-height:1.45}
+.sum small{display:block}.sum p{overflow-wrap:anywhere}.sum b{color:#ffd814}
+.k .sum{gap:3px;margin-top:4px;line-height:1.35}
+.logo{padding:24px 12px;border-color:#f2cc4a66;-webkit-user-select:none;user-select:none}.logo h1{line-height:0}.logo .mark{display:block;width:100%;max-width:300px;height:auto;margin:auto}
+.y{color:#ffd814}
+button{-webkit-tap-highlight-color:transparent}button:focus-visible{outline:2px solid #f2cc4a;outline-offset:2px}
+.title{color:#f2cc4a;font-weight:800;letter-spacing:3px;margin-top:12px;font-size:13px}
+hr{border:0;border-top:1px solid #ffffff22;margin:14px 4px}
+svg{width:20px;height:20px;vertical-align:-4px;margin-inline-end:8px}button:only-child svg,[aria-label=X] svg{margin:0}
+.tiles2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tiles2 button{border-radius:22px;padding:14px 8px;font-size:15px}
+.tiles2 em{display:table;margin:8px auto 0;font-style:normal;background:#ffd81418;color:#f2cc4a;border-radius:20px;padding:3px 12px}
+button{font-family:inherit;font-weight:700;font-size:12px;color:#fff;background:radial-gradient(220px circle at var(--x,-300px) var(--y,-300px),#ffd8142b,transparent 70%),linear-gradient(145deg,#ffffff14,#ffffff05);border:1px solid #ffffff1f;border-radius:30px;padding:10px 18px;cursor:pointer}
+button.on{background:linear-gradient(135deg,#f8df63,#efc743);color:#111;box-shadow:0 0 22px #ffd81466}
+.tiles2 .on em{background:#0002;color:#111}
+button.gold{color:#f2cc4a;border-color:#f2cc4a88;background:#f2cc4a18}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.strip{display:grid;grid-template-columns:repeat(6,minmax(0,58px))}.strip button{width:100%;height:44px;padding:0;border-radius:14px;display:grid;place-items:center}.strip svg{margin:0}
+.name{display:inline-block;font-size:20px;font-weight:800;border:1px solid #f2cc4a77;border-radius:20px;padding:6px 22px;background:#f2cc4a14;margin-top:10px}
+#head p{color:#a5a5ad;margin:10px 0;font-size:13px}
+/* Content grid: one gap everywhere. Phones stack; desktop uses 6 equal tracks and each card's --s span. */
+#main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+.k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:var(--gap)}
+.k .flip{grid-column:span 2;min-height:124px}
+.k .box{display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-top:2px solid #f2cc4a99;overflow-wrap:anywhere}
+.k .flip:last-child:nth-child(odd){grid-column:2/span 2}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row dense;align-items:stretch;gap:var(--gap)}
+.cards .box{display:flex;flex-direction:column;align-items:center;min-width:0}
+.body{width:100%;flex:1;display:flex;flex-direction:column;justify-content:center;margin-top:10px}
+.tag{display:inline-block;border:1px solid #6b611f;border-radius:20px;padding:4px 14px;font-weight:700;font-size:12px}
+.v{display:flex;align-items:center;flex:1;font-size:clamp(22px,6vw,30px);line-height:1.1;font-weight:800;margin:8px 0}
+.grow{display:inline-block;color:#f2cc4a;font-weight:800;border:1px solid #f2cc4a55;background:#f2cc4a18;border-radius:20px;padding:3px 12px}.ghost{visibility:hidden}
+small,.n{color:#a5a5ad;font-size:10.5px}.n{margin-top:8px;direction:ltr}#main>.n{margin:0}.sub{margin:2px 0 0}
+.nr{color:#a5a5ad;font-weight:600;font-size:11px}.v .nr{font-size:16px}
+.r{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:32px;text-align:left}.r+.r{border-top:1px solid #ffffff12}.r div{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.r b{color:#ffd814;text-align:right}
+.mini{display:block;height:4px;min-width:2px;border-radius:4px;background:#ffd814;margin:3px 0 4px;text-decoration:none}
+.donut{width:110px;height:110px;border-radius:50%;margin:0 auto 10px;-webkit-mask:radial-gradient(circle,transparent 54%,#000 55%);mask:radial-gradient(circle,transparent 54%,#000 55%)}
+.leg{display:inline-block;margin:4px 6px}.leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.age{display:flex;align-items:flex-end;gap:5px;height:150px}.age div{flex:1;min-width:0;font-size:10px}.age u{display:block;background:#ccc;border-radius:5px 5px 0 0;margin:3px 0}.age small{display:block}
+table{width:100%;flex:1;table-layout:fixed;text-align:left;border-collapse:collapse}th:first-child{width:38%}th{font-size:11px}th,td{padding:5px 0;height:28px}td+td,th+th{text-align:right;padding-left:8px}tr+tr{border-top:1px solid #ffffff12}
+.notice{border:1px solid #f2cc4a77;border-left-width:4px;border-radius:14px;background:#f2cc4a14;padding:10px 14px;line-height:1.55;color:#e4e4e8}.notice b{color:#f2cc4a}
+.alert{display:inline-block;margin-left:4px;padding:0 7px;border-radius:20px;background:#ffd814;color:#111;font-style:normal;font-weight:800;font-size:10px;line-height:1.5}
+.coh{border-collapse:separate;border-spacing:4px}.coh th,.coh td{font-size:11px;padding:0;height:26px}.coh tr+tr{border:0}.coh th+th{text-align:center;padding:0}.coh td+td{padding:0;border-radius:6px;text-align:center;font-weight:700}
+.coh th:first-child{width:24%}.coh .all td:first-child{font-weight:700}.coh .hot{color:#111}.coh .off{background:#ffffff08}
+/* All Channels table: a real table on desktop, one labelled block per channel on phones. */
+.cmp th,.cmp td{padding:9px 0;height:auto;vertical-align:middle}.cmp td+td,.cmp th+th{padding-left:10px}
+.cmp th:first-child{width:20%}.cmp td b{display:block;color:#ffd814;font-size:15px}.cmp .nr{font-size:12px}.cmp small{display:block}
+.cmp .tot{border-top:2px solid #f2cc4a99}.cmp .tot .ch{color:#f2cc4a}
+.rate{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;margin-top:12px;font-weight:700}.rate svg{width:14px;height:14px;vertical-align:-2px;margin-inline-end:6px}.rate small{font-weight:400}
+.cmp .ch{font-weight:800;font-size:14px}.cmp .ch svg{color:#f2cc4a}
+@media screen and (max-width:899px){
+  .cmp thead{display:none}.cmp,.cmp tbody,.cmp tr{display:block}.cmp tr{padding:10px 0}
+  .cmp td,.cmp td+td{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:36px;padding:4px 0;text-align:right}
+  .flip:has(.cmp) .sum{flex:none}
+  .cmp td+td:before{content:attr(data-l);color:#d6d6dc;text-align:left}
+}
+@media screen and (min-width:900px){
+  .app{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1440px;align-items:start}
+  .app>.panel:first-child{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;padding:12px 10px}
+  .tiles2{grid-template-columns:1fr;gap:7px}.tiles2 button{padding:8px 6px;font-size:14px;border-radius:16px}.tiles2 em{margin-top:4px;padding:2px 12px}
+  .k{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.k .flip,.k .flip:last-child:nth-child(odd){grid-column:auto}
+  .cards{grid-template-columns:repeat(6,minmax(0,1fr))}.cards .flip{grid-column:span var(--s)}
+}
+@media screen and (min-width:900px) and (max-width:1199px){
+  .k .box{padding-inline:6px}.k .tag{padding:4px 9px;font-size:11px}.cards .box{padding-inline:10px}
+  td+td,th+th{padding-left:4px}th:first-child{width:35%}th,td .nr{font-size:10px;letter-spacing:-.2px}
+  .cards table:not(.cmp) td{font-size:11px;letter-spacing:-.3px}
+  .cmp td b{font-size:12.5px}.cmp .nr{font-size:10.5px}
+}
+@media screen and (min-width:900px) and (max-width:1199px),screen and (max-width:360px){
+  .age{gap:2px}.age div,.age small{font-size:9px;letter-spacing:-.3px}
+}
+@media screen and (max-width:480px){.k .box{padding-inline:6px}.k .tag{padding-inline:9px}.k .grow{padding-inline:8px;font-size:11px}.coh{border-spacing:2px}.coh td:first-child{font-size:9px;letter-spacing:-.45px;white-space:nowrap}.coh .all td+td{font-size:9px}.coh th,.coh td{font-size:9.5px;letter-spacing:-.3px}.coh th:first-child{width:25%}}
+@media screen and (max-width:374px){.coh{border-spacing:1px}.coh th,.coh td:first-child{font-size:8px;letter-spacing:-.4px}.coh th:first-child{width:26%}.coh .all td+td{font-size:8px;letter-spacing:-.4px}}
+@media print{.bar,nav button,.back{display:none}.flip.open .inner{transform:none}.flip.open .front{opacity:1}.box{break-inside:avoid}}
+</style>
+<body>
+<div class="app">
+  <section class="panel">
+    <div class="box logo"><h1><svg class="mark" viewBox="0 0 831 231" role="img" aria-label="SEVEN CAR LOUNGE"><path fill="#fff" fill-rule="evenodd" d="M76.5 65.5C76.2 46.7 61.2 33.8 42.1 34.9C21 36 10.2 48.9 9.8 67C9.3 84.5 23.9 92.4 39.4 96C55.3 99.7 67.1 102.8 67.5 115.8C67.9 127.2 58.7 134.6 44.5 134.2C28.3 133.8 20.6 123 20.2 111.7L7.3 111.7C7.4 133.5 22.4 147.9 44.3 147.9C67.2 147.9 81.9 134.3 80.9 113.1C79.9 93 64.7 86.7 48 83C34.3 80 23.7 77 23.5 65.8C23.3 54.6 31.8 48.1 43.5 48.5C54.6 48.8 62.4 55.4 63.4 65.5ZM188.8 197.4Q184 197.4 181.4 200.5Q178.7 203.6 178.7 208.9Q178.7 214.2 181.5 217.4Q184.3 220.6 189 220.6Q195 220.6 198.1 214.6L201.3 216.2Q199.5 220 196.3 221.9Q193 223.8 188.8 223.8Q184.5 223.8 181.3 222Q178.1 220.2 176.4 216.9Q174.8 213.5 174.8 208.9Q174.8 202 178.5 198.1Q182.2 194.2 188.8 194.2Q193.4 194.2 196.5 196Q199.5 197.8 201 201.4L197.3 202.6Q196.3 200.1 194.1 198.7Q191.9 197.4 188.8 197.4ZM249.9 223.4 246.6 215H233.5L230.2 223.4H226.2L237.9 194.7H242.3L253.9 223.4ZM240.1 197.6 239.9 198.2Q239.4 199.9 238.4 202.5L234.7 212H245.5L241.8 202.5Q241.2 201.1 240.6 199.3ZM300.9 223.4 293.4 211.5H284.5V223.4H280.6V194.7H294.1Q299 194.7 301.6 196.8Q304.3 199 304.3 202.9Q304.3 206.1 302.4 208.3Q300.5 210.5 297.2 211L305.4 223.4ZM300.3 202.9Q300.3 200.4 298.6 199.1Q296.9 197.8 293.7 197.8H284.5V208.4H293.9Q297 208.4 298.6 207Q300.3 205.5 300.3 202.9ZM368.7 223.4V194.7H372.6V220.2H387.1V223.4ZM442.2 208.9Q442.2 213.4 440.5 216.8Q438.8 220.2 435.6 222Q432.3 223.8 427.9 223.8Q423.5 223.8 420.3 222Q417.1 220.2 415.4 216.8Q413.7 213.4 413.7 208.9Q413.7 202 417.5 198.1Q421.2 194.2 428 194.2Q432.4 194.2 435.6 196Q438.8 197.7 440.5 201.1Q442.2 204.4 442.2 208.9ZM438.3 208.9Q438.3 203.5 435.6 200.5Q432.9 197.4 428 197.4Q423 197.4 420.3 200.4Q417.7 203.5 417.7 208.9Q417.7 214.3 420.4 217.5Q423.1 220.7 427.9 220.7Q432.9 220.7 435.6 217.6Q438.3 214.5 438.3 208.9ZM482.3 223.8Q478.8 223.8 476.1 222.5Q473.5 221.3 472 218.8Q470.6 216.4 470.6 213V194.7H474.5V212.6Q474.5 216.6 476.5 218.6Q478.5 220.7 482.3 220.7Q486.1 220.7 488.3 218.6Q490.5 216.4 490.5 212.4V194.7H494.3V212.6Q494.3 216.1 492.9 218.6Q491.4 221.2 488.7 222.5Q486 223.8 482.3 223.8ZM542.9 223.4 527.5 198.9 527.6 200.9 527.7 204.3V223.4H524.2V194.7H528.8L544.3 219.3Q544.1 215.3 544.1 213.5V194.7H547.6V223.4ZM576.1 208.9Q576.1 201.9 579.8 198.1Q583.6 194.2 590.4 194.2Q595.1 194.2 598.1 195.8Q601.1 197.5 602.7 201L599 202.1Q597.8 199.7 595.6 198.5Q593.5 197.4 590.3 197.4Q585.3 197.4 582.7 200.4Q580 203.4 580 208.9Q580 214.4 582.8 217.5Q585.6 220.7 590.6 220.7Q593.4 220.7 595.8 219.8Q598.2 219 599.8 217.5V212.3H591.2V209H603.4V219Q601.1 221.3 597.7 222.6Q594.4 223.8 590.6 223.8Q586 223.8 582.8 222Q579.5 220.2 577.8 216.9Q576.1 213.5 576.1 208.9ZM633.2 223.4V194.7H655V197.8H637.1V207.1H653.8V210.2H637.1V220.2H655.8V223.4ZM175 34.9L252.9 34.9L252.9 49.5L190.4 49.5L190.4 80.4L231.6 80.4L231.6 94.8L190.4 94.8L190.4 133.2L252.9 133.2L252.9 147.6L175 147.6ZM578 34.9L655.6 34.9L655.6 49.5L593.4 49.5L593.4 80.4L634.5 80.4L634.5 94.8L593.4 94.8L593.4 133.2L655.6 133.2L655.6 147.6L578 147.6ZM738.9 34.9L761.4 34.9L808.5 117.8L808.5 34.9L823.6 34.9L823.6 147.6L807.6 147.6L754.2 53.2L754.2 147.6L738.9 147.6Z"/><path fill="#ffcb04" d="M336.1 8L364.6 8L415.4 97L452.9 31.6L410.6 31.6L396.9 8L494.9 8L415.4 147.9Z"/></svg></h1></div>
+    <div class="title">EXECUTIVE ANALYTICS</div>
+    <hr>
+    <div id="nav" class="tiles2"></div>
+  </section>
+  <section class="panel">
+    <div class="bar strip" id="strip"></div>
+    <div id="head"></div>
+    <div class="bar" id="modes"></div>
+    <hr>
+    <div id="main"></div>
+  </section>
+</div>
+<script>
+const D={
+  "Instagram":{"b":"138K","r":["22/11 – 21/12/2026","23/09 – 21/12/2026"],"s":[
+    ["Overview",[["Total Followers","137,958","137,958"],["Net Followers","+839","+783"],["Total Views","2,188,082","3,875,679"],["Viewers","513,978","664,041"],["Profile Visits","18K","40K"],["Bio Link Taps","1.1K","2.4K"]]],
+    ["Follower Movement",[["New Followers","—","4,409"],["Unfollows","—","3,626"],["Followers Growth","—","+0.6%"]]],
+    ["Views by Audience",[["Follower Views","—","2,565,760"],["Non-Follower Views","—","1,309,519"]]],
+    ["Views by Content",[["Stories","1.1M","1.9M"],["Posts","551K","1.2M"],["Reels","136K","332K"]]],
+    ["Interactions",[["Posts","19K","43K"],["Stories","13K","24K"],["Reels","3.9K","17K"]]],
+    ["Gender",[["Men","91.2%","91.2%"],["Women","8.8%","8.8%"]]],
+    ["Age Groups",[["13–17","0.7%","0.7%"],["18–24","11.4%","11.4%"],["25–34","43.9%","43.9%"],["35–44","29.6%","29.6%"],["45–54","10.5%","10.5%"],["55–64","2.9%","2.9%"],["65+","1.2%","1.2%"]]],
+    ["Top Countries",[["Saudi Arabia","39.1%","39.1%"],["United States","6.5%","6.5%"],["Egypt","5.5%","5.5%"],["United Arab Emirates","3.4%","3.4%"],["India","3.1%","3.1%"]]],
+    ["Top Cities",[["Riyadh","21.6%","21.6%"],["Jeddah","6.3%","6.3%"],["Dubai","1.7%","1.7%"],["Cairo","1.5%","1.5%"],["Dammam","1.4%","1.4%"]]],
+    ["Top Languages",[["Arabic","—","40.6%"],["English","—","37.4%"],["Spanish","—","3.7%"],["French","—","2.7%"],["Portuguese","—","2.3%"]]],
+    ["Most Active Times (GMT+3)",[["Sunday","6 PM – 9 PM","6 PM – 9 PM"],["Monday","6 PM – 9 PM","6 PM – 9 PM"],["Saturday","6 PM – 9 PM","6 PM – 9 PM"]]]
+  ]},
+  "Website":{"b":"88K","r":["22/11 – 21/12/2026 (Custom)","—"],"property":"seven-5a5bb","source_window":"2026-11-22_to_2026-12-21","is_full_90d_export":false,
+    "cohorts":["Nov 8 – Nov 14","Nov 15 – Nov 21","Nov 22 – Nov 28","Nov 29 – Dec 5","Dec 6 – Dec 12","Dec 13 – Dec 19"],
+    "noData":["Key events by Event name","Key events by Platform","Items purchased by Item name","Average 120d value by First user primary channel group"],"s":[
+    ["Overview",[["Active Users","88K","—"],["New Users","88K","—"],["Average Engagement Time","5s","—"],["page_view","105K","—"],["session_start","98K","—"],["first_visit","88K","—"],["user_engagement","11K","—"]]],
+    ["User Activity Over Time",[["30 Days","88K","—"],["7 Days","1.9K","—"],["1 Day","273","—"]]],
+    ["Sessions by Channel",[["Paid Social","57K","—"],["Organic Social","26K","—"],["Direct","10K","—"],["Organic Search","2.3K","—"],["Referral","339","—"],["AI Assistant","138","—"],["Unassigned","71","—"]]],
+    ["Views by Page",[["Seven Experience","97K","—"],["Home","3.6K","—"],["Car","1.2K","—"],["Page not found","602","—"],["Login","587","—"],["Seven Collection","471","—"],["Services","207","—"]]],
+    ["User Activity by Cohort",[["Week 0","100.0%","—"],["Week 1","0.4%","—"],["Week 2","0.5%","—"],["Week 3","1.4%","—"],["Week 4","1.1%","—"],["Week 5","0.6%","—"]]],
+    ["Top Countries",[["Saudi Arabia","73K","—"],["Oman","3.5K","—"],["Kuwait","3.1K","—"],["United Arab Emirates","2.7K","—"],["Bahrain","2K","—"],["Qatar","1.7K","—"],["United States","643","—"]]]
+  ]},
+  "Snapchat":{"b":"18.1K","r":["24/11 – 21/12/2026 (28 Days)","23/09 – 21/12/2026"],"s":[
+    ["Overview",[["Total Followers","18,070","18,070"],["Followers Growth","+4.7%","—"],["Profile Views","8,383","12,793"]]],
+    ["Public Stories",[["Snap Views","1,079,164","4,025,107"],["Viewers","18,664","42,104"],["Average View Time","1.1 min","1.7 min"],["Total View Time","334 hours","1,206 hours"],["Non-Follower Views","35%","—"]]],
+    ["Spotlight",[["Views","668","1,959"],["Viewers","159","462"],["Average View Rate","42%","41%"],["Favorites","2","25"],["Shares","0","3"]]],
+    ["Profile Stories",[["Snap Views","2,768","12,369"],["Viewers","120","382"]]],
+    ["Profile Traffic Sources",[["Spotlight","65%","43%"],["Discover","17%","36%"],["Search","3%","3%"],["Chat","2%","2%"],["Other","14%","16%"]]],
+    ["Age Groups · Engaged Story Audience",[["13–17","4%","—"],["18–20","5%","—"],["21–24","9%","—"],["25–34","33%","—"],["35+","49%","—"]]]
+  ]},
+  "TikTok":{"b":"6.1K","r":["23/11 – 20/12/2026 (28 Days)","22/09 – 20/12/2026"],"s":[
+    ["Overview",[["Total Followers","6,080","6,080"],["Net Followers","1.2K","1.3K"],["Post Views","2.5M","2.6M"],["Profile Views","16.3K","18.5K"],["Total Viewers","743.6K","—"],["New Viewers","720K","—"]]],
+    ["Engagement",[["Likes","17.9K","21.2K"],["Comments","217","284"],["Shares","891","1.2K"]]],
+    ["Gender",[["Male","69%","69%"],["Female","31%","31%"]]],
+    ["Age Groups",[["18–24","18.1%","18.1%"],["25–34","51.5%","51.5%"],["35–44","20.0%","20.0%"],["45–54","6.2%","6.2%"],["55+","4.2%","4.2%"]]],
+    ["Top Countries",[["Saudi Arabia","80.5%","80.5%"],["Egypt","1.7%","1.7%"],["United Arab Emirates","0.9%","0.9%"],["Kuwait","0.6%","0.6%"],["United States","0.6%","0.6%"]]],
+    ["Traffic Sources",[["For You","75.0%","74.1%"],["Personal Profile","13.0%","13.2%"],["Search","11.4%","12.0%"],["Following","0.6%","0.7%"],["Sound","0.0%","0.0%"]]]
+  ]},
+  "X":{"b":"4.7K","r":["25/11 – 22/12/2026 (28 Days)","24/09 – 22/12/2026"],"s":[
+    ["Overview",[["Total Followers","4.7K","4.7K"],["Impressions","73.3K","84.1K"],["Engagements","287","442"],["Engagement Rate","0.3%","0.5%"],["Profile Visits","121","159"]]],
+    ["Engagement Types",[["Likes","127","200"],["Replies","1","16"],["Reposts","18","35"],["Bookmarks","10","20"],["Shares","10","12"]]],
+    ["Impressions by Audience",[["Followers","4.9%","9.2%"],["Non-Followers","95.1%","90.8%"]]],
+    ["Gender",[["Male","73.3%","74.3%"],["Female","25.5%","23.8%"],["Not Specified","1.2%","1.9%"]]],
+    ["Age Groups",[["13–17","5.4%","5.1%"],["18–24","27.7%","25.9%"],["25–34","41.7%","41.0%"],["35–44","16.5%","17.4%"],["45–54","5.0%","6.3%"],["55–64","1.8%","2.3%"],["65+","1.8%","2.1%"]]],
+    ["Top Countries",[["Saudi Arabia","86.8%","85.1%"],["Iraq","1.6%","1.4%"],["Kuwait","1.3%","1.4%"],["United States","—","1.3%"],["Egypt","1.1%","1.1%"],["United Arab Emirates","1.0%","—"]]],
+    ["Devices",[["iOS","82.1%","—"],["Android","15.1%","—"],["Web","2.8%","—"],["Other","0.0%","—"]]],
+    ["Most Active Times (Approx.)",[["Wednesday","3 PM – 12 AM","—"],["Thursday","12–3 AM & 5–10 PM","—"],["Peak Days","Wed & Thu","—"]]]
+  ]}
+};
+// All Channels: every figure is read from the platform data above.
+const ALL='All Channels',NA=['—','—'];
+const get=(p,s,l)=>D[p].s.find(x=>x[0]==s)[1].find(r=>r[0]==l).slice(1);
+// Per channel: views, what the report calls them, viewers, engagements, followers or users, what they are, engagement rate.
+const SUM={
+  Instagram:[get('Instagram','Overview','Total Views'),'total views',get('Instagram','Overview','Viewers'),NA,get('Instagram','Overview','Total Followers'),'followers',NA],
+  Website:[get('Website','Overview','page_view'),'page views',NA,NA,get('Website','Overview','Active Users'),'active users',NA],
+  Snapchat:[get('Snapchat','Public Stories','Snap Views'),'public snap views',get('Snapchat','Public Stories','Viewers'),NA,get('Snapchat','Overview','Total Followers'),'followers',NA],
+  TikTok:[get('TikTok','Overview','Post Views'),'post views',get('TikTok','Overview','Total Viewers'),NA,get('TikTok','Overview','Total Followers'),'followers',NA],
+  X:[get('X','Overview','Impressions'),'impressions',NA,get('X','Overview','Engagements'),get('X','Overview','Total Followers'),'followers',get('X','Overview','Engagement Rate')]
+};
+const SOURCE='Source: SEVEN Car Lounge Statistics 2.pdf and Reports_snapshot 2.pdf.';
+let pf='Instagram';
+// The one period filter. Every channel, card front, card back, date and note reads it.
+// It starts on the short one, the only period that every channel's export covers.
+let activePeriod='30d';
+// Period Comparison is a view of both periods, not a third period.
+let compare=false;
+// Column of the data to show, set from the two above at the start of each render: 0 short period, 1 long period, 2 both.
+let m=0;
+// Opened as a file, the browser downloads directly; as an artifact, the viewer's downloads capability does it.
+const hosted=!!window.claude?.use;let dl=null;
+const $=id=>document.getElementById(id);
+const box=(t,b,s,back)=>`<div class="flip"${s?` style="--s:${s}"`:''}><div class="inner"><div class="box face front" tabindex="0" role="group" aria-label="${t}. Press Enter to show the summary"><span class="tag">${t}</span>${s?`<div class="body">${b}</div>`:b}</div><div class="box face back" inert tabindex="0" role="group" aria-label="${t} summary. Press Enter to return"><span class="tag">${t}</span><div class="sum">${back}</div></div></div></div>`;
+const CH={'Total Views':'+61.4%','Viewers':'+163.2%','Follower Views':'+52.8%','Non-Follower Views':'+81.6%','Net Followers':'+0.6% Growth'};
+const num=x=>/^[+]?[\d.,]+[KM]?%?$/.test(x)?parseFloat(x.replace(/,/g,''))*(x.includes('K')?1e3:x.includes('M')?1e6:1):null;
+const top_=v=>Math.max(1,...v.map(x=>num(x)||0));
+const NRT='Not available for export';
+// Wording for a gap by channel and period (0 short, 1 long).
+const gapText=(p,i)=>i==1&&p=='Website'?'No data available':i==1&&p=='TikTok'?'Not reported in 90-day export':NRT;
+const nrOf=(p,i)=>`<span class="nr">${gapText(p,i)}</span>`,val=(x,p,i)=>x=='—'?nrOf(p,i):x;
+// A card shows only if the active platform and period has at least one reported value.
+const has=([t,a])=>a.some(r=>m==2?r[1]!='—'||r[2]!='—':r[m+1]!='—');
+// 90-day view keeps unreported metrics (labelled as missing); ranked/distribution lists keep reported rows only.
+const rows=([t,a])=>a.map(r=>[r[0],r[m+1]]).filter(r=>r[1]!='—'||m==1&&!/^(Top|Age|Gender)/.test(t));
+// ---- Card backs and notes. Every sentence is built from the card's own figures for the period on screen. ----
+// The one range the website export covers, written in words.
+const WEBR=D.Website.r[0].replace(/ \(.*/,'').replace(/(\d+)\/(\d+)/g,(_,a,b)=>`${a} ${{11:'Nov',12:'Dec'}[b]}`).replace('/',' ');
+const days=p=>p==ALL?'28/30 Days':p=='Instagram'||p=='Website'?'30 Days':'28 Days',longD=p=>p=='X'?'3 Months':'90 Days';
+const period=(p,i)=>`${i?longD(p):days(p)} · ${p==ALL?'each channel’s export dates':p=='Website'?WEBR:D[p].r[i].replace(/ \(.*/,'')}`;
+const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+// gaps: [wording, item] pairs, listed once per wording.
+const missing=gaps=>[...new Set(gaps.map(g=>g[0]))].map(w=>`<small>${w}: ${gaps.filter(g=>g[0]==w).map(g=>g[1]).join(', ')}</small>`).join('');
+// Lists that mix units (counts, minutes, rates): only their plain counts are ranked against each other.
+const MIXED=/^(Overview|Follower Movement|Public Stories|Spotlight|Profile Stories)/;
+const ranked=(t,v)=>v.filter(r=>num(r[1])!=null&&!(MIXED.test(t)&&/[%+]/.test(r[1]))).sort((a,b)=>num(b[1])-num(a[1]));
+// Rows that share the highest value, then rows that share the next one.
+function leaders(o){const g=x=>o.filter(r=>num(r[1])==num(x[1])),a=g(o[0]);return [a,o[a.length]?g(o[a.length]):[]]}
+function meaning(p,t,v,i){
+  if(!v.length)return nrOf(p,i);
+  const o=ranked(t,v),say=g=>`${and(g.map(r=>r[0]))} (<b>${g[0][1]}</b>)`;
+  if(!o.length)return `${and(v.map(([l,x])=>`${l} <b>${x}</b>`))}.`;
+  const [a,b]=leaders(o),lost=v.find(r=>r[0]=='Page not found');
+  if(/^Sessions/.test(t))return `Highest: ${say(a)}, the top source of ${p} visits, ahead of ${o.slice(1,3).map(r=>`${r[0]} (<b>${r[1]}</b>)`).join(' and ')}.`;
+  return `Highest: ${say(a)}${b.length?`, then ${say(b)}`:''}.${lost?` Alert: ${lost[0]} has <b>${lost[1]}</b> views.`:''}`;
+}
+// One short rule per kind of card, filled with the platform and the card's own first or last item.
+function action(p,t,v){
+  if(!v.length)return `Export ${t} from ${p} for this period.`;
+  const o=ranked(t,v),top=o.length?leaders(o)[0].map(r=>r[0]).join(' and '):'',next=o[1]?.[0],last=o.length?o[o.length-1][0]:'';
+  const R=[
+    [/^Views by Channel|^Viewers by Channel/,()=>`Use ${top} first for reach.`],
+    [/^Followers by Channel/,()=>`Invite ${top} followers to ${last}.`],
+    [/^(Views by Content|Interactions)/,()=>`Lead ${p} with ${top} and test more ${last}.`],
+    [/^Engagement( Types)?$/,()=>`Invite more ${last} on ${p}.`],
+    [/by Audience/,()=>/^Non/.test(top)?`Give ${top} a reason to follow on ${p}.`:`Make shareable ${p} posts for new audiences.`],
+    [/^Gender/,()=>`Address ${/^(Male|Men)$/.test(top)?'men':'women'} first on ${p}.`],
+    [/^Age/,()=>`Plan ${p} content for ages ${top}.`],
+    [/^Top Languages/,()=>`Publish on ${p} in ${top} first, then ${next}.`],
+    [/^Top/,()=>`Target ${top} first on ${p=='Website'?'the Website':p}.`],
+    [/^Most Active/,()=>`Schedule ${p} posts for these times.`],
+    [/Traffic Sources/,()=>`Keep ${p} strong on ${top}, its main source.`],
+    [/^Devices/,()=>`Check ${p} links on ${top} first.`],
+    [/^Sessions/,()=>`Keep ${top} active and check the quality of its visits.`],
+    [/^Views by Page/,()=>v.some(r=>r[0]=='Page not found')?'Review the broken links behind Page not found with management.':`Add a clear next step to ${top} on the ${p}.`],
+    [/^page_view/,()=>`Set up key events on the ${p}.`],
+    [/^session_start/,()=>`Compare it after each ${p} campaign.`],
+    [/^first_visit/,()=>`Give first-time ${p} visitors a next step.`],
+    [/^user_engagement/,()=>`Improve the ${p}’s first screen.`],
+    [/^User Activity Over/,()=>`Bring ${p} visitors back within the week.`],
+    [/^User Activity/,()=>`Bring ${p} visitors back after ${top}.`],
+    [/^Follower Movement/,()=>`Review what comes before ${last} on ${p}.`],
+    [/Stories$|^Spotlight/,()=>`Keep ${p} ${t} active.`],
+    [/^Overview/,()=>`Turn ${p} views into followers.`],
+    [/^(Net Followers|Followers Growth)/,()=>`Check it after each ${p} campaign.`],
+    [/^Total Followers/,()=>`Invite ${p} viewers to follow.`],
+    [/^(Active|New) Users/,()=>`Give ${p} visitors a reason to return.`],
+    [/^Average Engagement/,()=>`Improve the ${p}’s first screen.`],
+    [/^Bio Link/,()=>`Test a clearer ${p} bio link.`],
+    [/^Profile/,()=>`Keep the ${p} profile current.`],
+    [/^Engagement/,()=>`Test questions and video on ${p}.`],
+    [/Viewers$/,()=>`Ask new ${p} viewers to follow.`],
+    [/./,()=>`Repeat the ${p} content that drew most views.`]
+  ];
+  return R.find(r=>r[0].test(t))[1]();
+}
+const face=(when,mean,act,no)=>`<small>${when}</small><p><b>Meaning</b> ${mean}</p><p><b>Action</b> ${act}</p>${missing(no)}`;
+// Shown on the website's Active Users card, front and back.
+const recent=()=>D.Website.s.find(x=>x[0]=='User Activity Over Time')[1].map(r=>`<span style="white-space:nowrap">${parseInt(r[0])}d: ${r[m+1]}</span>`).join(' · ');
+function backOf(p,t,a,no=[]){
+  const at=i=>a.map(r=>[r[0],r[i+1]]).filter(r=>r[1]!='—'),cmp=m==2;
+  // Top, age and gender lists differ in length between periods; the card omits those rows, and so does its back.
+  const gone=i=>at(i).length?[...(!cmp&&/^(Top|Age|Gender)/.test(t)?[]:a.filter(r=>r[i+1]=='—').map(r=>r[0])),...no].map(l=>[nrOf(D[l]?l:p,i),l]):[];
+  if(!cmp)return face(period(p,m),meaning(p,t,at(m),m),action(p,t,at(m)),gone(m));
+  const [l,s]=[1,0].map(i=>meaning(p,t,at(i),i));
+  return face(`${period(p,1)}<br>${period(p,0)}`,l==s?l:`${longD(p)}: ${l.replace('Highest: ','')}<br>${days(p)}: ${s.replace('Highest: ','')}`,action(p,t,at(1).length?at(1):at(0)),
+    [1,0].flatMap(i=>gone(i).map(([w,l])=>[w,`${l} (${i?longD(p):days(p)})`])));
+}
+function kpiBack(p,[l,...x]){
+  const v=x[m],ch=p=='Instagram'&&m==1&&CH[l];
+  return face(period(p,m),v=='—'?nrOf(p,m):`${l} on ${p=='Website'?'the Website':p}: <b>${v}</b>${l=='Active Users'?` (${recent()})`:''}${ch?`. ${ch.includes('Growth')?'Followers growth':'Change'} in the export: <b>${ch.split(' ')[0]}</b>`:''}.`,action(p,l,v=='—'?[]:[[l,v]]),[]);
+}
+// Cohort heatmap, the same in every period. The report labels only the All Users row, so a weekly square takes the shade
+// of its week in that row and carries no value; weeks that a cohort had not reached by Dec 19 stay empty.
+function heatmap(v){
+  const x=v.map(r=>num(r[1])),top=Math.max(...x),next=Math.max(...x.filter(n=>n<top));
+  const cell=(i,txt)=>`<td${x[i]==top?' class="hot"':''} style="background:${x[i]==top?'#f2cc4a':`rgba(242,180,50,${(.08+.47*x[i]/next).toFixed(2)})`}"${txt?'':' aria-label="No value in the report"'}>${txt}</td>`;
+  return `<table class="coh"><tr class="y"><th>Cohort</th>${v.map(r=>`<th>${r[0]}</th>`).join('')}</tr><tr class="all"><td>All Users</td>${v.map((r,i)=>cell(i,r[1])).join('')}</tr>${D.Website.cohorts.map((c,k)=>`<tr><td>${c}</td>${v.map((r,i)=>i<v.length-k?cell(i,''):'<td class="off" aria-label="Not reached yet"></td>').join('')}</tr>`).join('')}</table>`
+    +`<p class="n">6 weeks ending Dec 19 · device data only (22 Nov–21 Dec 2026 export)</p><p class="n sub">Weekly squares are illustrative: they repeat the All Users shades, because the report labels no weekly values.</p>`;
+}
+function section([t,a,miss],s=6,p=pf,key=t){
+  const back=backOf(p,key,a,miss);
+  const web=pf=='Website',alert=l=>l=='Page not found'?' <em class="alert">Alert</em>':'';
+  if(t=='User Activity by Cohort')return box(t,heatmap(a.map(r=>[r[0],r[1]])),s,back);
+  if(m==2)return box(t,`<table><tr class="y"><th></th><th>28/30 Days</th><th>90 Days</th></tr>${a.map(r=>`<tr><td>${r[0]}</td><td>${val(r[1],p,0)}</td><td>${val(r[2],p,1)}</td></tr>`).join('')}</table>`,s,back);
+  const v=rows([t,a]);
+  const line=([l,x],w)=>`<div class="r"><div><span>${l}${alert(l)}</span><b>${val(x,D[l]?l:p,m)}</b></div>${w==null||x=='—'?'':`<u class="mini" style="width:${Math.min(100,Math.max(2,w))}%${num(x)===0?';visibility:hidden':''}"></u>`}</div>`;
+  if(t=='Gender'){let p=0;const C=['#ffd814','#d6d6dc','#6b6b73'];
+    const g=v.map(([l,x],j)=>`${C[j]} ${p}% ${p+=parseFloat(x)}%`).join();
+    return box(t,`<div class="donut" style="background:conic-gradient(${g})"></div><div>`+v.map(([l,x],j)=>`<span class="leg"><i style="background:${C[j]}"></i>${l} ${x}</span>`).join('')+'</div>',s,back)}
+  if(t.startsWith('Age')){const mx=Math.max(...v.map(r=>parseFloat(r[1])));
+    return box(t,'<div class="age">'+v.map(([l,x])=>`<div><small>${x}</small><u style="height:${parseFloat(x)/mx*90+2}px;background:${parseFloat(x)==mx?'#ffd814':'#ccc'}"></u>${l}</div>`).join('')+'</div>',s,back)}
+  const bars=pf==ALL||/^(Top |Views by|Interactions|Engagement|Impressions|Devices)/.test(t)||t.includes('Traffic Sources')||web&&t!='Overview',mx=top_(v.map(r=>r[1]));
+  return box(t,v.map(r=>line(r,bars?(r[1].includes('%')?num(r[1]):num(r[1])/mx*100):null)).join(''),s,back);
+}
+const svg=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">${p}</svg>`;
+const I={
+  Instagram:svg('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>'),
+  Website:svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>'),
+  Snapchat:svg('<path d="M12 3c3 0 4.5 2 4.5 5v2l3 1-2 2c1 2 2 3 4 3.5l-4 2v1.5l-3-.5-2.5 1.5-2.5-1.5-3 .5V18l-4-2c2-.5 3-1.5 4-3.5l-2-2 3-1V8c0-3 1.5-5 4.5-5z"/>'),
+  TikTok:svg('<path d="M14 3v12a4 4 0 1 1-4-4M14 3c.5 3 2.5 4.5 5 5"/>'),
+  X:svg('<path d="M4 4l16 16M20 4L4 20"/>'),
+  'All Channels':svg('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>')
+};
+const SIDE=['Gender','Age Groups','Top Countries','Top Languages','Top Cities'];
+// Spans on the 6-track grid by number of cards, so that every row is always full.
+const SPAN={1:[6],2:[3,3],3:[2,2,2],4:[3,3,3,3],5:[2,2,2,3,3],6:[2,2,2,2,2,2]};
+// Puts cards of similar length side by side.
+const ORDER={Website:['Sessions','Views','Top Countries','User Activity Over','User Activity by'],Snapchat:['Public','Spotlight','Profile Traffic','Profile Stories','Age'],X:['Engagement','Devices','Impressions','Most']};
+const rank=x=>ORDER[pf].findIndex(k=>x[0].startsWith(k));
+const find=(d,k)=>d.s.find(x=>x[0].startsWith(k));
+// One channel order for the top bar, the sidebar and every All Channels card.
+const CHANNELS=['Instagram','X','Snapchat','TikTok','Website'];
+function allView(){
+  const ch=CHANNELS,cols=['Views','Viewers','Interactions / Engagements','Likes (Reported)','Followers / Users'];
+  const cell=(l,x,sub,p)=>`<td data-l="${l}"><div>${x=='—'?nrOf(p,m):`<b>${x}</b>${sub?`<small>${sub}</small>`:''}`}</div></td>`;
+  const likes=p=>p=='TikTok'?get('TikTok','Engagement','Likes')[m]:p=='X'?get('X','Engagement Types','Likes')[m]:'—';
+  const add=a=>a.reduce((n,x)=>n+(num(x)||0),0),full=n=>n.toLocaleString('en-US'),col=i=>ch.map(p=>SUM[p][i][m]);
+  // Instagram and TikTok export interactions by type, without a total. In 28/30 days the types are added (starred).
+  const types=p=>(find(D[p],p=='Instagram'?'Interactions':p=='TikTok'?'Engagement':'none')||[0,[]])[1].map(r=>[r[0],r[m+1]]);
+  const typed=ch.filter(p=>types(p).length);
+  const sum=p=>{const x=types(p).map(r=>r[1]),n=add(x);return x.every(y=>y.endsWith('K'))?n/1e3+'K':full(n)};
+  const engX=p=>typed.includes(p)?(m?'—':sum(p)+'*'):SUM[p][3][m];
+  const eng=p=>typed.includes(p)?(m?`<td data-l="${cols[2]}"><div><span class="nr">By type only</span></div></td>`:cell(cols[2],engX(p),types(p).map(r=>r[0].toLowerCase()).join(' + '))):cell(cols[2],engX(p),'',p);
+  // Channels in the Interactions total, as chosen for each period.
+  const inTotal=m?['X']:['TikTok','X'],names=a=>a.length>1?a.join(' + '):a[0]+' only';
+  const total=()=>`<tr class="tot"><td><div class="ch">Total</div></td>${cell(cols[0],(add(col(0))/1e6).toFixed(2)+'M','mixed defs')}${cell(cols[1],full(add(col(2))),col(2).filter(x=>x!='—').length+' channels')}${cell(cols[2],full(add(inTotal.flatMap(p=>typed.includes(p)?types(p).map(r=>r[1]):[SUM[p][3][m]]))),names(inTotal))}${cell(cols[3],full(add(ch.map(likes))),names(['TikTok','X'].filter(p=>likes(p)!='—')))}${cell(cols[4],full(add(col(4))),SUM.Website[4][m]=='—'?'without Website':`incl. ${SUM.Website[4][m]} web`)}</tr>`;
+  const rate=`<p class="rate"><span>Engagement Rate</span><b class="grow" role="img" aria-label="X ${SUM.X[6][m]}">${I.X}${SUM.X[6][m]}</b>${[NRT,gapText('Website',1)].map(w=>[w,ch.filter(p=>SUM[p][6][m]=='—'&&(gapText(p,m)==gapText('Website',1)?gapText(p,m):NRT)==w)]).filter(x=>x[1].length).map(([w,c])=>`<small>${c.join(', ')}: ${w}</small>`).join('')}</p>`;
+  // What each column shows for each channel: used by the notes and by the back of this card.
+  const shown=[['Views',p=>SUM[p][0][m]],['Viewers',p=>SUM[p][2][m]],['Interactions',engX],['Likes',likes],['Followers / Users',p=>SUM[p][4][m]]];
+  const holes=shown.flatMap(([l,f])=>ch.filter(p=>f(p)=='—'&&!(l=='Interactions'&&typed.includes(p))).map(p=>[p,l]));
+  // Website has no 90-day export at all, so it is named once.
+  const lacks=[...new Set(holes.map(([p])=>nrOf(p,m)))].flatMap(w=>w==nrOf('Website',1)?[[w,'Website']]
+    :shown.flatMap(([l])=>{const c=holes.filter(h=>h[1]==l&&nrOf(h[0],m)==w).map(h=>h[0]);return c.length?[[w,`${l} (${c.join(', ')})`]]:[]}));
+  const byType=typed.map(p=>`${p} (${types(p).map(r=>r.join(' ')).join(', ')})`).join('; ');
+  const notes=`<p class="n">${m?'By type only: these exports list interactions by type, without a total':'* Added from the types in each export, which gives no total'}: ${byType}. The Interactions total covers ${names(inTotal)}.</p>`;
+  const table=`<table class="cmp"><thead><tr class="y"><th>Channel</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${ch.map(p=>{
+    const [v,vl,w,,f,fl]=SUM[p],date=D[p].r[m].replace(/ \(.*/,'');
+    return `<tr><td>${p=='X'?`<div class="ch" role="img" aria-label="X">${I.X}</div>`:`<div class="ch">${I[p]}${p}</div>`}${date=='—'?'':`<small>${date}</small>`}</td>${cell(cols[0],v[m],vl,p)}${cell(cols[1],w[m],'',p)}${eng(p)}${cell(cols[3],likes(p),'',p)}${cell(cols[4],f[m],fl,p)}</tr>`}).join('')}${total()}</tbody></table>`
+    +rate+'<p class="n">Totals are approximate: channels define views differently, report dates differ, some figures are rounded, and the same person can count on more than one channel.</p>'
+    +notes;
+  const pick=(t,i,skip)=>[t,ch.filter(p=>p!=skip&&SUM[p][i].some(x=>x!='—')).map(p=>[p,...SUM[p][i]]),ch.filter(p=>p!=skip&&SUM[p][i].every(x=>x=='—'))];
+  const own=(p,k,t)=>[t,find(D[p],k)[1],[],p,find(D[p],k)[0]];
+  const lead={};
+  for(const [l,f] of shown){
+    const v=ch.map(p=>[p,f(p)]).filter(r=>r[1]!='—'),n=x=>num(x.replace('*','')),o=v.sort((a,b)=>n(b[1])-n(a[1]));
+    (lead[o[0][0]]??=[[],[]])[o.length>1?0:1].push(`${l} (<b>${o[0][1]}</b>)`);
+    lead[o[0][0]].cols=[...lead[o[0][0]].cols||[],l];
+  }
+  const first=l=>Object.keys(lead).find(p=>lead[p].cols.includes(l));
+  const mean=Object.entries(lead).map(([p,[a,b]])=>[a.length?`${p} leads ${and(a)}`:'',b.length?`${p} alone reports a total for ${and(b)}`:''].filter(Boolean).join('; ')).join('. ')+'.';
+  const act=first('Views')==first('Followers / Users')?`Use ${first('Views')} for reach and community.`:`Use ${first('Views')} for reach and ${first('Followers / Users')} for community.`;
+  const cmpBack=face(period(ALL,m),mean,act,lacks);
+  const row=c=>`<div class="cards">${c.map(x=>section(x,2,x[3],x[4])).join('')}</div>`;
+  return `<div class="cards">${box('Channel Comparison',table,6,cmpBack)}</div>`
+    +row([pick('Views by Channel',0),pick('Viewers by Channel',2),pick('Followers by Channel',4,'Website')])
+    +row([own('Instagram','Interactions','Instagram Interactions'),own('X','Engagement','X Engagement'),own('TikTok','Engagement','TikTok Engagement')])
+    +`<p class="n">${SOURCE} Each channel counts views in its own way, so the Views total mixes definitions. Actions on card backs are suggestions, not report data.</p>`;
+}
+function render(){
+  m=compare?2:activePeriod=='30d'?0:1;
+  // The website has one export, so its tab always shows it; the period chosen for the other channels is kept.
+  if(pf=='Website')m=0;
+  const names=[ALL,...CHANNELS];
+  $('nav').innerHTML=names.map(n=>`<button class="${n==pf?'on':''}" data-p="${n}" aria-label="${n}" title="${n}"><span>${n=='X'?I.X:I[n]+n}</span><em>${n==ALL?'5 channels':D[n].b}</em></button>`).join('');
+  $('strip').innerHTML=names.map(n=>`<button class="${n==pf?'on':''}" data-p="${n}" aria-label="${n}" title="${n}">${I[n]}</button>`).join('');
+  const modes=a=>a.map(([k,l])=>`<button class="${k==(pf=='Website'?'30d':compare?'compare':activePeriod)?'on':k=='x'?'gold':''}" data-m="${k}">${l}</button>`).join(''),exp=hosted&&!dl?[]:[['x','Export JSON']];
+  if(pf==ALL){
+    $('head').innerHTML=`<div class="name">${I[ALL]}${ALL}</div><p>${m?'90-day and 3-month reports':'28-day and 30-day reports'}</p>`;
+    $('modes').innerHTML=modes([['30d','28/30 Days'],['90d','90 Days'],...exp]);
+    $('main').innerHTML=allView();return;
+  }
+  const d=D[pf],web=pf=='Website';
+  const short=pf=='Instagram'||web?'Last 30 Days':'Last 28 Days',long=pf=='X'?'3 Months':'90 Days';
+  $('head').innerHTML=`<div class="name"${pf=='X'?' role="img" aria-label="X"':''}>${pf=='X'?I.X:I[pf]+pf}</div>`+`<p>${web?`Data range: ${WEBR} (single-period GA4 snapshot export)`:m==2?d.r[1]+' vs '+d.r[0]:d.r[m]}</p>`;
+  $('modes').innerHTML=modes([['30d',short],...web?[]:[['90d',long],['compare','Period Comparison']],...exp]);
+  const o=d.s[0],aud=SIDE.map(k=>find(d,k)).filter(x=>x&&has(x));
+  let main=d.s.slice(1).filter(x=>has(x)&&!SIDE.some(k=>x[0].startsWith(k)));
+  // A lone audience card joins the breakdown cards instead of sitting in a row by itself.
+  if(aud.length<2)main.push(...aud.splice(0));
+  if(ORDER[pf])main.sort((a,b)=>rank(a)-rank(b));
+  const kp=rows(o),chips=pf=='Instagram'&&m==1;
+  const chip=l=>web?(/^[a-z]/.test(l)?null:l=='Active Users'?recent():''):chips?CH[l]||'':null;
+  const kpis=(a,n)=>`<div class="k" style="--n:${n}">${a.map(r=>{const c=chip(r[0]);return box(r[0],`<span class="v">${val(r[1],pf,m)}</span>${c==null?'':`<span class="grow${c?'':' ghost'}">${c||'–'}</span>`}`,0,kpiBack(pf,o[1].find(x=>x[0]==r[0])))}).join('')}</div>`;
+  // Seven website figures: three on people, then four event counts.
+  const top=m==2?`<div class="cards">${section(o)}</div>`:web?kpis(kp.slice(0,3),3)+kpis(kp.slice(3),4):kpis(kp,kp.length==5?5:3);
+  const notice=!web?'':'<div class="notice" role="note"><b>No data available</b> in this export for: Key events, Items purchased, Average 120d value.</div>';
+  const group=(c,p)=>c.length?`<div class="cards">${c.map((x,i)=>section(x,p[i])).join('').replaceAll('>Gender<','>Gender Distribution<')}</div>`:'';
+  let note=SOURCE+(web?` GA4 property: ${d.property}.`:' Empty report sections omitted.')+' Actions on card backs are suggestions, not report data.';
+  const seen=m==2?[1,0]:[m];
+  if(pf=='Instagram'&&m){
+    const [t,f,n]=[['Overview','Total Views'],['Views by Audience','Follower Views'],['Views by Audience','Non-Follower Views']].map(k=>num(get(pf,...k)[1])),gap=t-f-n;
+    if(gap)note+=` Follower + non-follower views total ${(f+n).toLocaleString('en-US')}, ${Math.abs(gap).toLocaleString('en-US')} ${gap>0?'below':'above'} Total Views.`;
+  }
+  if(pf=='X')note+=seen.map(i=>` ${i?longD(pf):days(pf)}: engagements are ${(num(SUM.X[3][i])/num(SUM.X[0][i])*100).toFixed(2)}% of impressions; the export states ${SUM.X[6][i]}.`).join('');
+  $('main').innerHTML=notice+top+group(main,web?[2,2,2,2,4]:SPAN[main.length])+group(aud,aud.length==5?[3,3,2,2,2]:SPAN[aud.length])+`<p class="n">${note}</p>`;
+}
+function turn(c){
+  const open=c.classList.toggle('open'),[front,back]=c.querySelectorAll('.face');
+  front.inert=open;back.inert=!open;
+  return open?back:front;
+}
+function flip(c){
+  const face=turn(c);
+  face.focus({preventScroll:true});
+  // A tall card tapped near its bottom would leave its summary off screen.
+  if(face.matches('.back'))face.querySelector('.sum').scrollIntoView({block:'nearest'});
+}
+document.onkeydown=e=>{
+  const c=e.key=='Escape'?e.target.closest('.flip.open'):(e.key=='Enter'||e.key==' ')&&e.target.matches('.face')&&e.target.closest('.flip');
+  if(c){e.preventDefault();flip(c)}
+};
+document.onclick=e=>{
+  const b=e.target.closest('button'),c=e.target.closest('.flip');
+  if(c){if(!String(getSelection()))flip(c);return}
+  if(!b)return;
+  let open=[...document.querySelectorAll('.flip.open .front .tag')].map(x=>x.textContent);
+  if(b.dataset.p){pf=b.dataset.p;compare=false;open=[]}
+  else if(b.dataset.m=='x'){const data=new Blob([JSON.stringify(Object.fromEntries(Object.entries(D).map(([p,d])=>{const same=p=='Website'&&pf!=p&&activePeriod=='90d'&&!compare,f=(x,i,a)=>x!='—'?x:same&&i==1?a[0]:gapText(p,i);return [p,{...d,r:d.r.map(f),s:d.s.map(([t,a])=>[t,a.map(([l,...x])=>[l,...x.map(f)])])}]})),null,2)],{type:'application/json'});
+    if(dl){dl.save({filename:'seven-v3.json',data}).catch(()=>{});return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download='seven-v3.json';a.click();return}
+  else if(pf=='Website')return;
+  else if(b.dataset.m=='compare')compare=true;
+  else{activePeriod=b.dataset.m;compare=false}
+  render();
+  // Cards that were turned stay turned, now with the new period's details.
+  document.querySelectorAll('.flip').forEach(c=>open.includes(c.querySelector('.tag').textContent)&&turn(c));
+};
+document.onpointermove=e=>{
+  const b=e.target.closest('.box,button');if(!b)return;
+  const r=b.getBoundingClientRect();
+  b.style.setProperty('--x',(e.clientX-r.left)+'px');
+  b.style.setProperty('--y',(e.clientY-r.top)+'px');
+};
+render();
+if(hosted)claude.use('downloads').then(x=>{if(x){dl=x;render()}}).catch(()=>{});
+</script></body></html>
