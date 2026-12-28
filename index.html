@@ -80,21 +80,38 @@ table{width:100%;flex:1;table-layout:fixed;text-align:left;border-collapse:colla
   .app{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1440px;align-items:start}
   .app>.panel:first-child{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;padding:12px 10px}
   .tiles2{grid-template-columns:1fr;gap:7px}.tiles2 button{padding:8px 6px;font-size:14px;border-radius:16px}.tiles2 em{margin-top:4px;padding:2px 12px}
+}
+@media print,screen and (min-width:900px){
   .k{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.k .flip,.k .flip:last-child:nth-child(odd){grid-column:auto}
   .cards{grid-template-columns:repeat(6,minmax(0,1fr))}.cards .flip{grid-column:span var(--s)}
 }
-@media screen and (min-width:900px) and (max-width:1199px){
+@media screen and (min-width:900px) and (max-width:1199px),print{
   .k .box{padding-inline:6px}.k .tag{padding:4px 9px;font-size:11px}.cards .box{padding-inline:10px}
   td+td,th+th{padding-left:4px}th:first-child{width:35%}th,td .nr{font-size:10px;letter-spacing:-.2px}
   .cards table:not(.cmp) td{font-size:11px;letter-spacing:-.3px}
   .cmp td b{font-size:12.5px}.cmp .nr{font-size:10.5px}
 }
-@media screen and (min-width:900px) and (max-width:1199px),screen and (max-width:360px){
+@media screen and (min-width:900px) and (max-width:1199px),print,screen and (max-width:360px){
   .age{gap:2px}.age div,.age small{font-size:9px;letter-spacing:-.3px}
 }
 @media screen and (max-width:480px){.k .box{padding-inline:6px}.k .tag{padding-inline:9px}.k .grow{padding-inline:8px;font-size:11px}.coh{border-spacing:2px}.coh td:first-child{font-size:9px;letter-spacing:-.45px;white-space:nowrap}.coh .all td+td{font-size:9px}.coh th,.coh td{font-size:9.5px;letter-spacing:-.3px}.coh th:first-child{width:25%}}
 @media screen and (max-width:374px){.coh{border-spacing:1px}.coh th,.coh td:first-child{font-size:8px;letter-spacing:-.4px}.coh th:first-child{width:26%}.coh .all td+td{font-size:8px;letter-spacing:-.4px}}
-@media print{.bar,nav button,.back{display:none}.flip.open .inner{transform:none}.flip.open .front{opacity:1}.box{break-inside:avoid}}
+/* Export PDF: A4 landscape in full colour. Controls are hidden, fronts are shown, and each row of cards stays on one page.
+   The page margin is zero so that the dark background reaches the edges; every row carries its own space instead. */
+@page{size:A4 landscape;margin:0}
+@media print{
+  *,*:before,*:after{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;animation:none!important;transition:none!important}
+  html,body{background:#0b0a06}body{padding:0;min-height:0}body:before,body:after,#nav,.bar,hr,.back{display:none!important}
+  .app{display:block;position:relative;max-width:none}
+  .panel{border:0;border-radius:0;background:none;padding:0 8mm}
+  .app>.panel:first-child{position:absolute;top:6mm;left:8mm;width:132px;padding:0}
+  .logo{padding:0;border:0;background:none}.title{margin-top:3px;font-size:7px;letter-spacing:1px}
+  #head{padding-top:4mm;min-height:22mm}
+  #main{display:block}#main>*{break-inside:avoid;page-break-inside:avoid;margin:0;padding:4mm 0 1mm}#main>.n{padding:2mm 0 4mm}
+  #main>.notice{padding:8px 14px;margin:0 0 1mm}
+  .flip,.inner,.flip.open .inner{transform:none;transform-style:flat;perspective:none}
+  .front,.flip.open .front{opacity:1;backface-visibility:visible;-webkit-backface-visibility:visible;outline:0}
+}
 </style>
 <body>
 <div class="app">
@@ -184,8 +201,6 @@ let activePeriod='30d';
 let compare=false;
 // Column of the data to show, set from the two above at the start of each render: 0 short period, 1 long period, 2 both.
 let m=0;
-// Opened as a file, the browser downloads directly; as an artifact, the viewer's downloads capability does it.
-const hosted=!!window.claude?.use;let dl=null;
 const $=id=>document.getElementById(id);
 const box=(t,b,s,back)=>`<div class="flip"${s?` style="--s:${s}"`:''}><div class="inner"><div class="box face front" tabindex="0" role="group" aria-label="${t}. Press Enter to show the summary"><span class="tag">${t}</span>${s?`<div class="body">${b}</div>`:b}</div><div class="box face back" inert tabindex="0" role="group" aria-label="${t} summary. Press Enter to return"><span class="tag">${t}</span><div class="sum">${back}</div></div></div></div>`;
 const CH={'Total Views':'+61.4%','Viewers':'+163.2%','Follower Views':'+52.8%','Non-Follower Views':'+81.6%','Net Followers':'+0.6% Growth'};
@@ -370,7 +385,7 @@ function render(){
   const names=[ALL,...CHANNELS];
   $('nav').innerHTML=names.map(n=>`<button class="${n==pf?'on':''}" data-p="${n}" aria-label="${n}" title="${n}"><span>${n=='X'?I.X:I[n]+n}</span><em>${n==ALL?'5 channels':D[n].b}</em></button>`).join('');
   $('strip').innerHTML=names.map(n=>`<button class="${n==pf?'on':''}" data-p="${n}" aria-label="${n}" title="${n}">${I[n]}</button>`).join('');
-  const modes=a=>a.map(([k,l])=>`<button class="${k==(pf=='Website'?'30d':compare?'compare':activePeriod)?'on':k=='x'?'gold':''}" data-m="${k}">${l}</button>`).join(''),exp=hosted&&!dl?[]:[['x','Export JSON']];
+  const modes=a=>a.map(([k,l])=>`<button class="${k==(pf=='Website'?'30d':compare?'compare':activePeriod)?'on':k=='x'?'gold':''}" data-m="${k}">${l}</button>`).join(''),exp=[['x','Export PDF']];
   if(pf==ALL){
     $('head').innerHTML=`<div class="name">${I[ALL]}${ALL}</div><p>${m?'90-day and 3-month reports':'28-day and 30-day reports'}</p>`;
     $('modes').innerHTML=modes([['30d','28/30 Days'],['90d','90 Days'],...exp]);
@@ -391,7 +406,8 @@ function render(){
   // Seven website figures: three on people, then four event counts.
   const top=m==2?`<div class="cards">${section(o)}</div>`:web?kpis(kp.slice(0,3),3)+kpis(kp.slice(3),4):kpis(kp,kp.length==5?5:3);
   const notice=!web?'':'<div class="notice" role="note"><b>No data available</b> in this export for: Key events, Items purchased, Average 120d value.</div>';
-  const group=(c,p)=>c.length?`<div class="cards">${c.map((x,i)=>section(x,p[i])).join('').replaceAll('>Gender<','>Gender Distribution<')}</div>`:'';
+  // One grid per full row, so that a printed page breaks only between rows.
+  const group=(c,p)=>{let used=0;return c.length?`<div class="cards">${c.map((x,i)=>(i&&used%6==0?'</div><div class="cards">':'')+(used+=p[i],section(x,p[i]))).join('').replaceAll('>Gender<','>Gender Distribution<')}</div>`:''};
   let note=SOURCE+(web?` GA4 property: ${d.property}.`:' Empty report sections omitted.')+' Actions on card backs are suggestions, not report data.';
   const seen=m==2?[1,0]:[m];
   if(pf=='Instagram'&&m){
@@ -422,9 +438,7 @@ document.onclick=e=>{
   if(!b)return;
   let open=[...document.querySelectorAll('.flip.open .front .tag')].map(x=>x.textContent);
   if(b.dataset.p){pf=b.dataset.p;compare=false;open=[]}
-  else if(b.dataset.m=='x'){const data=new Blob([JSON.stringify(Object.fromEntries(Object.entries(D).map(([p,d])=>{const same=p=='Website'&&pf!=p&&activePeriod=='90d'&&!compare,f=(x,i,a)=>x!='—'?x:same&&i==1?a[0]:gapText(p,i);return [p,{...d,r:d.r.map(f),s:d.s.map(([t,a])=>[t,a.map(([l,...x])=>[l,...x.map(f)])])}]})),null,2)],{type:'application/json'});
-    if(dl){dl.save({filename:'seven-v3.json',data}).catch(()=>{});return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download='seven-v3.json';a.click();return}
+  else if(b.dataset.m=='x'){window.print();return}
   else if(pf=='Website')return;
   else if(b.dataset.m=='compare')compare=true;
   else{activePeriod=b.dataset.m;compare=false}
@@ -439,5 +453,4 @@ document.onpointermove=e=>{
   b.style.setProperty('--y',(e.clientY-r.top)+'px');
 };
 render();
-if(hosted)claude.use('downloads').then(x=>{if(x){dl=x;render()}}).catch(()=>{});
 </script></body></html>
